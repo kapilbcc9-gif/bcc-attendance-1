@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BCC Manager V9 (Mobile Optimized)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f0f2f5; -webkit-tap-highlight-color: transparent; }
+        .btn-primary { background-color: #128C7E; color: white; }
+        .btn-primary:hover { background-color: #075E54; }
+        /* Mobile Scrollbar Fix */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
+        .cell-box { width: 25px; height: 25px; display: flex; align-items: center; justify-content: center; font-size: 10px; border-radius: 4px; flex-shrink: 0; }
+        /* Prevent auto-zoom on inputs in iOS */
+        input, select, textarea { font-size: 16px !important; }
+    </style>
+</head>
+<body class="p-3 md:p-8 max-w-7xl mx-auto min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <div class="bg-white p-4 rounded-2xl shadow-md mb-4 border-l-8 border-[#128C7E] flex flex-col md:flex-row justify-between items-center gap-4 sticky top-0 z-20">
+        <div class="w-full md:w-auto">
+            <h1 class="text-xl md:text-3xl font-bold text-gray-800 flex items-center gap-2">
+                <span class="bg-blue-100 p-1 rounded text-blue-600"><i class="fas fa-university"></i></span> BCC Manager
+            </h1>
+            <p class="text-xs text-gray-500 ml-9">Dr. Kapil Jain</p>
+        </div>
+        
+        <!-- Mobile Friendly Toolbar -->
+        <div class="flex gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+            <button onclick="openMonthlyReport()" class="flex-1 md:flex-none bg-purple-600 text-white px-3 py-2 rounded-lg font-bold text-sm shadow whitespace-nowrap">
+                <i class="fas fa-calendar-alt"></i> Month
+            </button>
+            <button onclick="openHistory()" class="flex-1 md:flex-none bg-blue-600 text-white px-3 py-2 rounded-lg font-bold text-sm shadow whitespace-nowrap">
+                <i class="fas fa-history"></i> Logs
+            </button>
+            <button onclick="openSettings()" class="bg-gray-700 text-white px-3 py-2 rounded-lg shadow">
+                <i class="fas fa-cog"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 flex-1">
+        
+        <!-- Left Panel (Controls) -->
+        <div class="md:col-span-4 space-y-4">
+            
+            <!-- Batch Control -->
+            <div class="bg-white p-4 rounded-xl shadow-md">
+                <div class="flex justify-between items-center mb-2">
+                    <h3 class="text-sm font-bold text-gray-700 uppercase">Select Batch</h3>
+                    <button onclick="deleteBatch()" class="text-red-400 hover:text-red-600"><i class="fas fa-trash"></i></button>
+                </div>
+                <select id="batchSelect" onchange="loadStudents()" class="w-full border-2 border-gray-200 p-3 rounded-lg font-bold text-gray-800 focus:border-[#128C7E] outline-none bg-white mb-3"></select>
+                
+                <div class="flex gap-2">
+                    <input type="text" id="newBatchName" placeholder="New Batch Name" class="flex-1 border p-2 rounded-lg">
+                    <button onclick="addNewBatch()" class="bg-gray-800 text-white px-4 rounded-lg font-bold">+</button>
+                </div>
+            </div>
+
+            <!-- Excel Import (Compact) -->
+            <div class="bg-green-50 p-3 rounded-xl border border-green-200 flex items-center justify-between">
+                <div>
+                    <h4 class="font-bold text-green-800 text-sm">Import Students</h4>
+                    <button onclick="downloadSampleCSV()" class="text-blue-600 text-xs underline">Download Format</button>
+                </div>
+                <input type="file" id="csvInput" accept=".csv" class="hidden" onchange="importCSV(this)">
+                <button onclick="document.getElementById('csvInput').click()" class="bg-green-600 text-white px-4 py-2 rounded-lg font-bold text-sm shadow">
+                    <i class="fas fa-file-excel"></i> CSV
+                </button>
+            </div>
+
+            <!-- Add Student (Collapsible on Mobile) -->
+            <details class="bg-white p-4 rounded-xl shadow-md group">
+                <summary class="font-bold text-gray-700 cursor-pointer list-none flex justify-between items-center">
+                    <span><i class="fas fa-user-plus mr-2"></i> Manual Add Student</span>
+                    <i class="fas fa-chevron-down group-open:rotate-180 transition"></i>
+                </summary>
+                <div class="space-y-3 mt-4">
+                    <input type="text" id="sName" placeholder="Name" class="w-full border p-3 rounded-lg">
+                    <input type="tel" id="sFather" placeholder="Father No (91...)" class="w-full border p-3 rounded-lg">
+                    <input type="tel" id="sMother" placeholder="Mother No (91...)" class="w-full border p-3 rounded-lg">
+                    <button onclick="addStudent()" class="w-full bg-gray-800 text-white py-3 rounded-lg font-bold">Save Student</button>
+                </div>
+            </details>
+
+             <!-- Left Students Button -->
+             <button onclick="openLeftStudentsModal()" class="w-full bg-gray-200 text-gray-700 py-3 rounded-xl font-bold text-sm">
+                <i class="fas fa-user-slash mr-2"></i> View Removed Students
+            </button>
+        </div>
+
+        <!-- Right Panel (List) -->
+        <div class="md:col-span-8 flex flex-col h-[600px] md:h-auto bg-white rounded-xl shadow-md overflow-hidden">
+            <div class="p-4 border-b bg-gray-50 flex justify-between items-center sticky top-0 z-10">
+                <div>
+                    <h2 class="text-lg font-bold text-gray-800 truncate max-w-[150px]" id="currentBatchTitle">Students</h2>
+                    <p class="text-xs text-gray-500" id="todaysDate">Date: </p>
+                </div>
+                <div class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap">
+                    <span id="absentCount">0</span> Absent
+                </div>
+            </div>
+
+            <div id="studentListArea" class="flex-1 overflow-y-auto p-2 space-y-2"></div>
+
+            <div class="p-4 border-t bg-gray-50">
+                <button onclick="processAttendance()" class="w-full btn-primary py-4 rounded-xl font-bold text-lg shadow-lg flex items-center justify-center gap-2 active:scale-95 transition">
+                    <i class="fab fa-whatsapp"></i> Save & Send
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+
+    <!-- Send Modal -->
+    <div id="sendModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+            <div class="bg-[#128C7E] p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold">Send Alerts</h3>
+                <button onclick="closeModal('sendModal')" class="text-white p-2"><i class="fas fa-times fa-lg"></i></button>
+            </div>
+            <div class="p-4 bg-blue-50 text-xs text-blue-800">
+                Tap button -> WhatsApp opens -> Send -> Come back.
+            </div>
+            <div id="sendingList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- Left Students Modal -->
+    <div id="leftStudentsModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-md rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+            <div class="bg-gray-800 p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold">Removed Students</h3>
+                <button onclick="closeModal('leftStudentsModal')" class="text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4">
+                <table class="w-full text-left text-sm"><tbody id="leftStudentsList"></tbody></table>
+                <div id="noLeftStudentsMsg" class="text-center text-gray-400 mt-5 hidden">List empty.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Monthly Report Modal -->
+    <div id="monthlyModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-2">
+        <div class="bg-white w-full max-w-5xl rounded-xl shadow-2xl overflow-hidden h-[90vh] flex flex-col">
+            <div class="bg-purple-700 p-3 text-white flex justify-between items-center">
+                <h3 class="font-bold text-sm">Monthly Report</h3>
+                <button onclick="closeModal('monthlyModal')" class="text-white"><i class="fas fa-times fa-lg"></i></button>
+            </div>
+            <div class="p-3 bg-gray-100 flex flex-col gap-2">
+                <div class="flex gap-2">
+                    <input type="month" id="reportMonth" class="p-2 border rounded flex-1" onchange="loadMonthlyData()">
+                    <select id="reportBatch" class="p-2 border rounded flex-1" onchange="loadMonthlyData()"></select>
+                </div>
+            </div>
+            <div class="flex-1 overflow-auto p-2 bg-white">
+                <div id="monthlyGrid" class="min-w-max"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History & Export Modal -->
+    <div id="historyModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-lg rounded-xl shadow-2xl overflow-hidden h-[80vh] flex flex-col">
+            <div class="bg-blue-600 p-4 text-white flex justify-between items-center">
+                <h3 class="font-bold">History</h3>
+                <button onclick="closeModal('historyModal')" class="text-white"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="p-4 bg-gray-50 space-y-3">
+                <div class="flex gap-2">
+                    <input type="date" id="historyDate" class="p-2 border rounded flex-1" onchange="loadHistoryData()">
+                    <select id="historyBatch" class="p-2 border rounded flex-1" onchange="loadHistoryData()"></select>
+                </div>
+                
+                <!-- Export Section -->
+                <div class="pt-2 border-t border-gray-200">
+                    <p class="text-xs font-bold text-gray-500 mb-1">Download Report</p>
+                    <div class="flex gap-2">
+                        <input type="date" id="exportStart" class="p-1 border rounded text-xs flex-1">
+                        <input type="date" id="exportEnd" class="p-1 border rounded text-xs flex-1">
+                    </div>
+                    <button onclick="exportHistoryCSV()" class="w-full bg-green-600 text-white py-2 rounded mt-2 text-sm font-bold">Download Excel</button>
+                </div>
+            </div>
+            <div class="flex-1 overflow-y-auto p-4">
+                <table class="w-full text-left text-sm border-collapse"><tbody id="historyTableBody"></tbody></table>
+                <div id="noHistoryMsg" class="text-center text-gray-400 mt-5 text-sm">Select date to view logs.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="fixed inset-0 bg-black bg-opacity-90 hidden flex items-center justify-center z-50 p-4">
+        <div class="bg-white w-full max-w-sm rounded-xl p-6 shadow-2xl overflow-y-auto max-h-[90vh]">
+            <h3 class="text-xl font-bold mb-4">Settings</h3>
+            
+            <div class="bg-indigo-50 p-3 rounded-lg mb-4 border border-indigo-100">
+                <p class="text-xs font-bold text-indigo-800 mb-2">DATA TRANSFER</p>
+                <button onclick="downloadData()" class="w-full bg-indigo-600 text-white py-2 rounded mb-2 text-sm font-bold">Backup (Download)</button>
+                <input type="file" id="uploadFile" accept=".json" class="hidden" onchange="uploadData(this)">
+                <button onclick="document.getElementById('uploadFile').click()" class="w-full border border-indigo-600 text-indigo-600 py-2 rounded text-sm font-bold bg-white">Restore (Upload)</button>
+            </div>
+
+            <div class="space-y-2">
+                <label class="text-xs font-bold text-gray-600">Voice Note Link</label>
+                <input type="text" id="audioLink" class="w-full border p-2 rounded text-sm">
+                
+                <label class="text-xs font-bold text-gray-600">Template</label>
+                <textarea id="msgTemplate" rows="3" class="w-full border p-2 rounded text-sm"></textarea>
+            </div>
+            
+            <div class="mt-6 flex gap-2">
+                <button onclick="closeModal('settingsModal')" class="flex-1 py-3 text-gray-500 font-bold">Cancel</button>
+                <button onclick="saveSettings()" class="flex-1 bg-[#128C7E] text-white rounded-lg font-bold shadow">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Structure V9 (Same as V8, just UI update)
+        let data = JSON.parse(localStorage.getItem('bcc_data_v6')) || {
+            batches: ["12th Maths"],
+            students: [],
+            settings: { audioUrl: "", template: "Namaste, Your ward {name} is ABSENT today. - BCC" },
+            history: []
+        };
+        let selectedAbsent = [];
+        const todayStr = new Date().toISOString().split('T')[0];
+
+        function init() {
+            // Ensure active flag
+            data.students = data.students.map(s => ({ ...s, active: s.active !== undefined ? s.active : true }));
+            saveData();
+            renderBatches();
+            document.getElementById('audioLink').value = data.settings.audioUrl || "";
+            document.getElementById('msgTemplate').value = data.settings.template;
+            document.getElementById('todaysDate').innerText = new Date().toLocaleDateString('en-IN', {weekday:'short', day:'numeric', month:'short'});
+            
+            const d = new Date();
+            document.getElementById('exportEnd').value = todayStr;
+            document.getElementById('exportStart').value = new Date(d.getFullYear(), d.getMonth(), 1).toISOString().split('T')[0];
+            loadStudents();
+        }
+
+        function renderBatches() {
+            const html = data.batches.map(b => `<option value="${b}">${b}</option>`).join('');
+            ['batchSelect','historyBatch','reportBatch'].forEach(id => { const el=document.getElementById(id); if(el) el.innerHTML = html; });
+        }
+
+        function loadStudents() {
+            const batch = document.getElementById('batchSelect').value;
+            document.getElementById('currentBatchTitle').innerText = batch;
+            const list = document.getElementById('studentListArea');
+            list.innerHTML = ''; selectedAbsent = []; updateCount();
+            
+            const students = data.students.filter(s => s.batch === batch && s.active !== false);
+            
+            if(students.length === 0) { list.innerHTML = '<div class="p-8 text-center text-gray-400 flex flex-col items-center"><i class="fas fa-user-friends text-4xl mb-2 opacity-20"></i><p>Empty Batch</p></div>'; return; }
+
+            students.forEach(s => {
+                const div = document.createElement('div');
+                div.className = "flex items-center p-4 border rounded-xl bg-white shadow-sm active:bg-gray-50 transition relative";
+                div.onclick = (e) => { if(!['BUTTON','I','INPUT'].includes(e.target.tagName)){ const cb=div.querySelector('input'); cb.checked=!cb.checked; toggleAbsent(s.id, cb.checked); }};
+                div.innerHTML = `
+                    <input type="checkbox" class="w-6 h-6 mr-4 accent-red-600 rounded" onchange="toggleAbsent(${s.id}, this.checked)">
+                    <div class="flex-1">
+                        <div class="font-bold text-gray-800 text-lg">${s.name}</div>
+                        <div class="text-xs text-gray-400 flex gap-3 mt-1">
+                            ${s.father ? `<span><i class="fas fa-male"></i> ${s.father.slice(-4)}</span>` : ''}
+                            ${s.mother ? `<span><i class="fas fa-female"></i> ${s.mother.slice(-4)}</span>` : ''}
+                        </div>
+                    </div>
+                    <button onclick="markStudentLeft(${s.id})" class="text-gray-300 p-2"><i class="fas fa-times"></i></button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        function toggleAbsent(id, checked) {
+            const s = data.students.find(x => x.id === id);
+            if(checked) selectedAbsent.push(s); else selectedAbsent = selectedAbsent.filter(x => x.id !== id);
+            updateCount();
+        }
+
+        function updateCount() {
+            const el = document.getElementById('absentCount');
+            el.innerText = selectedAbsent.length;
+            el.parentElement.className = selectedAbsent.length > 0 ? "bg-red-600 text-white px-3 py-1 rounded-full text-xs font-bold shadow" : "bg-gray-200 text-gray-500 px-3 py-1 rounded-full text-xs font-bold";
+        }
+
+        // --- LOGIC FUNCTIONS (Same as V8, optimized for mobile views) ---
+        function markStudentLeft(id) {
+            const s = data.students.find(x => x.id === id);
+            if(confirm(`Remove ${s.name}?`)) { s.active = false; saveData(); loadStudents(); }
+        }
+        function openLeftStudentsModal() {
+            document.getElementById('leftStudentsModal').classList.remove('hidden');
+            const tbody = document.getElementById('leftStudentsList'); tbody.innerHTML = '';
+            const left = data.students.filter(s => s.active === false);
+            if(left.length===0){document.getElementById('noLeftStudentsMsg').classList.remove('hidden');return;}
+            document.getElementById('noLeftStudentsMsg').classList.add('hidden');
+            left.forEach(s => {
+                tbody.innerHTML += `<tr class="border-b"><td class="p-3 font-bold">${s.name}</td><td class="p-3 text-right"><button onclick="restoreStudent(${s.id})" class="text-green-600 font-bold text-xs bg-green-100 px-2 py-1 rounded">RESTORE</button></td></tr>`;
+            });
+        }
+        function restoreStudent(id) {
+            const s = data.students.find(x => x.id === id); if(s){ s.active = true; saveData(); openLeftStudentsModal(); loadStudents(); }
+        }
+        function processAttendance() {
+            if(selectedAbsent.length === 0) return alert("Everyone is Present!");
+            const batch = document.getElementById('batchSelect').value;
+            data.history = data.history.filter(h => !(h.date === todayStr && h.batch === batch));
+            data.history.push({ date: todayStr, batch: batch, absentIds: selectedAbsent.map(s => s.id) });
+            saveData(); openSendModal();
+        }
+        function openSendModal() {
+            const list = document.getElementById('sendingList'); list.innerHTML = '';
+            selectedAbsent.forEach((s, i) => {
+                let msg = data.settings.template.replace('{name}', s.name);
+                if(data.settings.audioUrl) msg += `\n\n🔊 Audio: ${data.settings.audioUrl}`;
+                const enc = encodeURIComponent(msg);
+                const fBtn = s.father ? `<a href="https://wa.me/${s.father}?text=${enc}" target="_blank" class="flex-1 bg-green-100 text-green-800 py-3 rounded-lg text-center font-bold text-sm border border-green-200 active:bg-green-200">Papa</a>` : ``;
+                const mBtn = s.mother ? `<a href="https://wa.me/${s.mother}?text=${enc}" target="_blank" class="flex-1 bg-pink-100 text-pink-800 py-3 rounded-lg text-center font-bold text-sm border border-pink-200 active:bg-pink-200">Mummy</a>` : ``;
+                list.innerHTML += `<div class="bg-gray-50 p-3 rounded-xl border shadow-sm"><div class="font-bold text-gray-800 mb-2">${i+1}. ${s.name}</div><div class="flex gap-2">${fBtn||'<span class="text-xs text-gray-400 flex-1 p-2">No No.</span>'} ${mBtn}</div></div>`;
+            });
+            document.getElementById('sendModal').classList.remove('hidden');
+        }
+        
+        // --- UTILS & CSV ---
+        function addStudent() {
+            const n=document.getElementById('sName').value; let f=document.getElementById('sFather').value; let m=document.getElementById('sMother').value; const b=document.getElementById('batchSelect').value;
+            if(!n) return alert("Name required");
+            if(f && !f.startsWith('91') && f.length===10) f='91'+f; if(m && !m.startsWith('91') && m.length===10) m='91'+m;
+            data.students.push({id:Date.now(), name:n, father:f, mother:m, batch:b, active: true});
+            saveData(); loadStudents(); document.getElementById('sName').value=''; document.getElementById('sFather').value=''; document.getElementById('sMother').value='';
+        }
+        function downloadSampleCSV() {
+            const csv = "data:text/csv;charset=utf-8,Name,FatherMobile,MotherMobile\nAarav,919876543210,919876543211";
+            const link = document.createElement("a"); link.href = encodeURI(csv); link.download = "sample.csv"; document.body.appendChild(link); link.click(); link.remove();
+        }
+        function importCSV(input) {
+            const file = input.files[0]; if(!file) return; const reader = new FileReader();
+            reader.onload = function(e) {
+                const rows = e.target.result.split('\n').slice(1);
+                const batch = document.getElementById('batchSelect').value;
+                let count = 0;
+                rows.forEach(row => {
+                    const cols = row.split(',');
+                    if(cols.length >= 2 && cols[0].trim()) {
+                        let f = cols[1]?.trim() || ""; let m = cols[2]?.trim() || "";
+                        if(f && !f.startsWith('91') && f.length === 10) f = '91'+f;
+                        if(m && !m.startsWith('91') && m.length === 10) m = '91'+m;
+                        data.students.push({ id: Date.now()+Math.random(), name: cols[0].trim(), father: f, mother: m, batch: batch, active: true });
+                        count++;
+                    }
+                });
+                saveData(); loadStudents(); alert(`${count} imported!`);
+            };
+            reader.readAsText(file);
+        }
+        function exportHistoryCSV() {
+            const start = document.getElementById('exportStart').value; const end = document.getElementById('exportEnd').value; const batch = document.getElementById('historyBatch').value;
+            if(!start || !end) return alert("Dates needed");
+            const sDate = new Date(start); const eDate = new Date(end);
+            const students = data.students.filter(s => s.batch === batch);
+            let csv = "data:text/csv;charset=utf-8,Date,Name,Status\n";
+            for(let d = new Date(sDate); d <= eDate; d.setDate(d.getDate()+1)) {
+                const dStr = d.toISOString().split('T')[0];
+                const rec = data.history.find(h => h.date === dStr && h.batch === batch);
+                students.forEach(s => {
+                    let stat = "-"; if(rec) stat = rec.absentIds.includes(s.id) ? "ABSENT" : "PRESENT";
+                    if(rec) csv += `${dStr},"${s.name}",${stat}\n`;
+                });
+            }
+            const link = document.createElement("a"); link.href = encodeURI(csv); link.download = "report.csv"; document.body.appendChild(link); link.click(); link.remove();
+        }
+
+        // Standard Utils
+        function downloadData() { const s="data:text/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data)); const a=document.createElement('a'); a.href=s; a.download="bcc_backup.json"; document.body.appendChild(a); a.click(); a.remove(); }
+        function uploadData(i) { const f=i.files[0]; if(!f)return; const r=new FileReader(); r.onload=function(e){ try{ const n=JSON.parse(e.target.result); if(confirm("Overwrite data?")) { data=n; saveData(); init(); alert("Done!"); closeModal('settingsModal'); } }catch(e){alert("Bad File");}}; r.readAsText(f); }
+        function addNewBatch() { const n=document.getElementById('newBatchName').value; if(n&&!data.batches.includes(n)){data.batches.push(n);saveData();renderBatches();document.getElementById('batchSelect').value=n;loadStudents();document.getElementById('newBatchName').value='';}}
+        function deleteBatch(){ const c=document.getElementById('batchSelect').value; if(confirm("Delete Batch?")){data.batches=data.batches.filter(b=>b!==c);data.students=data.students.filter(s=>s.batch!==c);saveData();renderBatches();loadStudents();}}
+        function saveSettings() { data.settings.audioUrl=document.getElementById('audioLink').value; data.settings.template=document.getElementById('msgTemplate').value; saveData(); closeModal('settingsModal'); }
+        function saveData() { localStorage.setItem('bcc_data_v6', JSON.stringify(data)); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function openSettings() { document.getElementById('settingsModal').classList.remove('hidden'); }
+        function openHistory() { document.getElementById('historyModal').classList.remove('hidden'); document.getElementById('historyDate').value=todayStr; loadHistoryData(); }
+        function loadHistoryData() { 
+            const d=document.getElementById('historyDate').value; const b=document.getElementById('historyBatch').value; 
+            const rec=data.history.find(h=>h.date===d && h.batch===b); const tb=document.getElementById('historyTableBody'); tb.innerHTML=''; 
+            const st=data.students.filter(s=>s.batch===b && s.active!==false);
+            if(!rec || st.length===0){document.getElementById('noHistoryMsg').classList.remove('hidden'); return;} 
+            document.getElementById('noHistoryMsg').classList.add('hidden'); 
+            st.forEach(s=>{ 
+                const isA=rec.absentIds.includes(s.id); 
+                tb.innerHTML+=`<tr class="border-b"><td class="p-3 font-bold">${s.name}</td><td class="p-3 text-center"><span class="${isA?'bg-red-100 text-red-800':'bg-green-100 text-green-800'} px-2 rounded text-xs font-bold">${isA?'A':'P'}</span></td></tr>`; 
+            }); 
+        }
+        function openMonthlyReport() { document.getElementById('monthlyModal').classList.remove('hidden'); const t=new Date(); document.getElementById('reportMonth').value=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}`; document.getElementById('reportBatch').value=document.getElementById('batchSelect').value; loadMonthlyData(); }
+        function loadMonthlyData() {
+            const mVal=document.getElementById('reportMonth').value; const batch=document.getElementById('reportBatch').value; const grid=document.getElementById('monthlyGrid');
+            if(!mVal||!batch)return; const [y,m]=mVal.split('-'); const days=new Date(y,m,0).getDate(); 
+            const studs=data.students.filter(s=>s.batch===batch && s.active!==false);
+            if(studs.length===0){grid.innerHTML="<div class='text-center p-10 text-gray-400'>Empty</div>";return;}
+            let h=`<table class="border-collapse w-full text-sm"><thead><tr><th class="border p-2 bg-gray-100 sticky left-0 min-w-[100px]">Name</th>`;
+            for(let d=1;d<=days;d++)h+=`<th class="border p-1 w-[25px] text-center bg-gray-50 text-[10px] text-gray-500">${d}</th>`;
+            h+=`<th class="border p-2 bg-gray-100 text-center text-red-600 font-bold">Tot</th></tr></thead><tbody>`;
+            studs.forEach(s=>{
+                let ac=0; h+=`<tr><td class="border p-2 font-bold bg-white sticky left-0 text-xs">${s.name}</td>`;
+                for(let d=1;d<=days;d++){
+                    const date=`${y}-${m}-${String(d).padStart(2,'0')}`; const rec=data.history.find(x=>x.date===date && x.batch===batch);
+                    let c=""; if(!rec)c=`<div class="cell-box bg-gray-50 text-gray-300">-</div>`;
+                    else if(rec.absentIds.includes(s.id)){c=`<div class="cell-box bg-red-500 text-white font-bold">A</div>`;ac++;}
+                    else c=`<div class="cell-box bg-green-100 text-green-600 font-bold">P</div>`;
+                    h+=`<td class="border p-1">${c}</td>`;
+                }
+                h+=`<td class="border p-2 text-center font-bold text-red-600">${ac}</td></tr>`;
+            });
+            h+=`</tbody></table>`; grid.innerHTML=h;
+        }
+
+        init();
+    </script>
+</body>
+</html>
